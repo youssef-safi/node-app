@@ -1,8 +1,9 @@
 name: CD
 
 on:
+  workflow_dispatch:
   workflow_run:
-    workflows: [CI]
+    workflows: ["CI"]
     types: [completed]
 
 jobs:
@@ -10,5 +11,4 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: repository checkout
-        uses: actions/checkout@v7
+      - run: echo "CD started"
