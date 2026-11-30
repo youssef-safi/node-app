@@ -1,14 +1,44 @@
 name: CD
 
 on:
-  workflow_dispatch:
   workflow_run:
-    workflows: ["CI"]
+    workflows: [CI]
     types: [completed]
+    branches: [main]
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - run: echo "CD started"
+      - name: repository checkout
+        uses: actions/checkout@v7
+
+      - name: setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: run tests
+        run: npm run test
+
+      - name: build
+        run: npm run build
+
+      - name: package application
+        run: tar -czf app.tar.gz dist/
+
+      - name: Configure SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+
+      - name: Transfer  application
+        run: |
+          scp -i ~/.ssh/ec2.pem app.tar.gz ubuntu@${{ vars.EC2_HOST }}:/home/ubuntu/apps
