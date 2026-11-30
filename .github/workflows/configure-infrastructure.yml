@@ -9,7 +9,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install Ansible
         run: |
@@ -17,9 +17,11 @@ jobs:
             pipx install ansible
           fi
 
+          ansible --version
+
       - name: Configure SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ vars.EC2_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
@@ -31,9 +33,19 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      - name: Verify SSH private key
+        run: |
+          ssh-keygen -y -f ~/.ssh/ec2.pem > /dev/null
+
+      - name: Verify inventory
+        working-directory: infrastructure/ansible
+        run: |
+          ansible-inventory -i inventory.ini --graph
+
       - name: Test Ansible connectivity
         working-directory: infrastructure/ansible
         run: |
           ansible all -i inventory.ini \
             --private-key ~/.ssh/ec2.pem \
-            -m ansible.builtin.ping
+            -m ansible.builtin.ping \
+            -vvvv
