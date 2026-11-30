@@ -42,10 +42,8 @@ jobs:
         run: |
           ansible-inventory -i inventory.ini --graph
 
-      - name: Test Ansible connectivity
+      - name: Configure web servers
         working-directory: infrastructure/ansible
         run: |
-          ansible all -i inventory.ini \
-            --private-key ~/.ssh/ec2.pem \
-            -m ansible.builtin.ping \
-            -vvvv
+          ansible-playbook -i inventory.ini playbook.yml \
+            --private-key ~/.ssh/ec2.pem
